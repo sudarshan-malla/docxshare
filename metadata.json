@@ -1,0 +1,5 @@
+{
+  "name": "DoxShare",
+  "description": "An open platform for sharing and downloading documents, with authorized upload access.",
+  "requestFramePermissions": []
+}

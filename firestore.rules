@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: documents
+    // Fields:
+    //   - title: string (required)
+    //   - description: string (optional)
+    //   - fileUrl: string (required, URL)
+    //   - fileName: string (required)
+    //   - fileType: string (required)
+    //   - fileSize: number (required)
+    //   - uploadedBy: string (required, UID)
+    //   - uploaderEmail: string (required, email)
+    //   - uploadedAt: timestamp (required)
+    //
+    // Collection: users
+    // Fields:
+    //   - email: string (required, email)
+    //   - role: string (required, enum: ['admin', 'user'])
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "22a31a4447@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidDocument(data) {
+      let requiredFields = ['title', 'fileUrl', 'fileName', 'fileType', 'fileSize', 'uploadedBy', 'uploaderEmail', 'uploadedAt'];
+      let optionalFields = ['description'];
+      let allFields = requiredFields.concat(optionalFields);
+      
+      return data.keys().hasAll(requiredFields) &&
+             data.keys().hasOnly(allFields) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+             data.fileUrl is string && data.fileUrl.matches("^https://.*") &&
+             data.fileName is string && data.fileName.size() > 0 && data.fileName.size() <= 255 &&
+             data.fileType is string && data.fileType.size() <= 100 &&
+             data.fileSize is number && data.fileSize > 0 && data.fileSize <= 52428800 && // 50MB limit
+             data.uploadedBy == request.auth.uid &&
+             data.uploaderEmail == request.auth.token.email &&
+             data.uploadedAt == request.time;
+    }
+
+    // Rules for documents
+    match /documents/{docId} {
+      allow read: if true; // Open platform - anyone can view and download
+      allow create: if isAdmin() && isValidDocument(request.resource.data);
+      allow update: if isAdmin() && isValidDocument(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Rules for users
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+  }
+}

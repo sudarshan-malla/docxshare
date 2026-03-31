@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "Document": {
+      "title": "Document",
+      "description": "A shared document or file.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Display title of the document" },
+        "description": { "type": "string", "description": "Brief description of the document" },
+        "fileUrl": { "type": "string", "description": "URL to the file in storage" },
+        "fileName": { "type": "string", "description": "Original name of the file" },
+        "fileType": { "type": "string", "description": "MIME type of the file" },
+        "fileSize": { "type": "number", "description": "Size of the file in bytes" },
+        "uploadedBy": { "type": "string", "description": "UID of the uploader" },
+        "uploaderEmail": { "type": "string", "description": "Email of the uploader" },
+        "uploadedAt": { "type": "string", "format": "date-time", "description": "Timestamp of upload" }
+      },
+      "required": ["title", "fileUrl", "uploadedBy", "uploadedAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile and roles.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "user"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "documents": {
+      "schema": "Document",
+      "description": "Collection of shared documents"
+    },
+    "users": {
+      "schema": "User",
+      "description": "User profiles and roles"
+    }
+  }
+}
